@@ -1,0 +1,146 @@
+---
+title: "Untitled"
+author: "Nafisah Adams"
+date: "`r Sys.Date()`"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+health_data <- read.csv("/Users/stephen/Downloads/Simulated_Public_Health_Dataset.csv")
+
+# View first few rows of the dataset
+head(health_data)
+
+# Check data structure
+str(health_data)
+```
+
+ANOVA TEST FOR INCOME BRACKET
+
+```{r}
+anova_bp_income <- aov(Blood_Pressure ~ Income_Bracket, data = health_data)
+anova_chol_income <- aov(Cholesterol ~ Income_Bracket, data = health_data)
+anova_bmi_income <- aov(BMI ~ Income_Bracket, data = health_data)
+
+```
+
+ANOVA TEST FOR RESIDENCE
+
+```{r}
+anova_bp_residence <- aov(Blood_Pressure ~ Urban_Rural, data = health_data)
+anova_chol_residence <- aov(Cholesterol ~ Urban_Rural, data = health_data)
+anova_bmi_residence <- aov(BMI ~ Urban_Rural, data = health_data)
+
+```
+
+ANOVA TEST FOR AGE GROUP
+
+```{r}
+anova_bp_age <- aov(Blood_Pressure ~ Age_Group, data = health_data)
+anova_chol_age <- aov(Cholesterol ~ Age_Group, data = health_data)
+anova_bmi_age <- aov(BMI ~ Age_Group, data = health_data)
+
+```
+
+```{r}
+manova_income <- manova(cbind(Blood_Pressure, Cholesterol, BMI) ~ Income_Bracket, data = health_data)
+summary(manova_income)
+
+```
+
+The **MANOVA results suggest that Income_Bracket does not significantly affect the combined health indicators (Blood Pressure, Cholesterol, BMI)**.
+
+-   **Pillai’s Trace is very small (0.0065)**, indicating a **negligible effect size**.
+
+-   **p-value = 0.7794** is **far above 0.05**, meaning **Income Bracket differences are not statistically significant**.
+
+-   **Conclusion:** There is **no strong evidence that individuals in different income brackets have different overall health indicator profiles** based on **Blood Pressure, Cholesterol, and BMI**.
+
+```{r}
+manova_residence <- manova(cbind(Blood_Pressure, Cholesterol, BMI) ~ Urban_Rural, data = health_data)
+summary(manova_residence)
+
+```
+
+The **MANOVA results indicate that Urban vs. Rural residence does not significantly influence the combined health indicators (Blood Pressure, Cholesterol, BMI)**.
+
+-   **Effect size (Pillai’s Trace = 0.0088) is minimal**.
+
+-   **p-value = 0.221 is above the 0.05 threshold**, indicating **no significant difference**.
+
+-   **Conclusion:** There is **no evidence that Urban and Rural residents differ meaningfully in their health indicators** based on this sample.
+
+```{r}
+manova_age <- manova(cbind(Blood_Pressure, Cholesterol, BMI) ~ Age_Group, data = health_data)
+summary(manova_age)
+
+```
+
+The **MANOVA results suggest that Age_Group does not significantly influence the combined health indicators (Blood Pressure, Cholesterol, BMI)**.
+
+-   **Effect size (Pillai’s Trace = 0.0106) is minimal**.
+
+-   **p-value = 0.81 is far above 0.05**, indicating **no significant difference**.
+
+-   **Conclusion:** **There is no statistical evidence that different age groups have different health indicator profiles in this sample**.
+
+```{r}
+library(ggplot2)
+# Blood Pressure
+ggplot(health_data, aes(x = Income_Bracket, y = Blood_Pressure, fill = Income_Bracket)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Income Bracket", y = "Blood Pressure")
+
+# Cholesterol
+ggplot(health_data, aes(x = Income_Bracket, y = Cholesterol, fill = Income_Bracket)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Cholesterol by Income Bracket", y = "Cholesterol Level")
+
+# BMI
+ggplot(health_data, aes(x = Income_Bracket, y = BMI, fill = Income_Bracket)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "BMI by Income Bracket", y = "BMI")
+
+```
+
+```{r}
+# Blood Pressure
+ggplot(health_data, aes(x = Urban_Rural, y = Blood_Pressure, fill = Urban_Rural)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Residence", y = "Blood Pressure")
+
+# Cholesterol
+ggplot(health_data, aes(x = Urban_Rural, y = Cholesterol, fill = Urban_Rural)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Cholesterol by Residence", y = "Cholesterol Level")
+
+# BMI
+ggplot(health_data, aes(x = Urban_Rural, y = BMI, fill = Urban_Rural)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "BMI by Residence", y = "BMI")
+
+```
+
+```{r}
+# Blood Pressure
+ggplot(health_data, aes(x = Age_Group, y = Blood_Pressure, fill = Age_Group)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Age Group", y = "Blood Pressure")
+
+# Cholesterol
+ggplot(health_data, aes(x = Age_Group, y = Cholesterol, fill = Age_Group)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Cholesterol by Age Group", y = "Cholesterol Level")
+
+# BMI
+ggplot(health_data, aes(x = Age_Group, y = BMI, fill = Age_Group)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "BMI by Age Group", y = "BMI")
+
+```

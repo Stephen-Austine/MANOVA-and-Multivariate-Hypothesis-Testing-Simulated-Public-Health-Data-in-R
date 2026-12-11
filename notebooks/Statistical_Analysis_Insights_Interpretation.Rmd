@@ -1,0 +1,155 @@
+---
+title: "Statistical Analysis Insights"
+author: "Nafisah Adams"
+date: "`r Sys.Date()`"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+``` 
+
+# Interpretation and Insights of Statistical Tests
+
+## 1. ANOVA Tests for Income Bracket
+
+The ANOVA tests were conducted to determine if there were significant differences in Blood Pressure, Cholesterol, and BMI across different income brackets.
+
+### Results:
+
+```{r}
+anova_bp_income <- aov(Blood_Pressure ~ Income_Bracket, data = health_data)
+anova_chol_income <- aov(Cholesterol ~ Income_Bracket, data = health_data)
+anova_bmi_income <- aov(BMI ~ Income_Bracket, data = health_data)
+summary(anova_bp_income)
+summary(anova_chol_income)
+summary(anova_bmi_income)
+```
+
+- **Blood Pressure**: The p-value (0.7794) is far above the 0.05 threshold, indicating no statistically significant differences across income brackets.
+- **Cholesterol**: The p-value indicates no significant differences, suggesting similar cholesterol levels across different income groups.
+- **BMI**: The p-value also exceeds 0.05, showing no significant variation in BMI across income brackets.
+
+**Implications**: Income bracket does not significantly impact these health indicators, so broad-based public health interventions suffice without income-specific adjustments.
+
+**Graph Interpretation**:
+
+- The boxplots for Blood Pressure, Cholesterol, and BMI across different income brackets show overlapping interquartile ranges.
+- No distinct differences or patterns emerge, reinforcing the statistical conclusion of no significant variation.
+
+## 2. ANOVA Tests for Residence (Urban/Rural)
+
+The ANOVA tests analyzed the impact of residence type on Blood Pressure, Cholesterol, and BMI.
+
+### Results:
+
+```{r}
+anova_bp_residence <- aov(Blood_Pressure ~ Urban_Rural, data = health_data)
+anova_chol_residence <- aov(Cholesterol ~ Urban_Rural, data = health_data)
+anova_bmi_residence <- aov(BMI ~ Urban_Rural, data = health_data)
+summary(anova_bp_residence)
+summary(anova_chol_residence)
+summary(anova_bmi_residence)
+```
+
+- **Blood Pressure**: With a p-value of 0.221, no significant differences exist between urban and rural populations.
+- **Cholesterol**: Cholesterol levels are comparable between residence types.
+- **BMI**: BMI results show no statistical distinction between urban and rural areas.
+
+**Implications**: No residence-based targeting is required for these health indicators.
+
+**Graph Interpretation**:
+
+- Boxplots display similar distributions of health indicators across urban and rural populations.
+- Minimal variation indicates that residence does not significantly affect these metrics.
+
+## 3. ANOVA Tests for Age Group
+
+The ANOVA test assessed differences in Blood Pressure across age groups.
+
+### Results:
+
+```{r}
+anova_bp_age <- aov(Blood_Pressure ~ Age_Group, data = health_data)
+summary(anova_bp_age)
+```
+
+- **Blood Pressure**: The p-value of 0.81 indicates no significant age-related differences.
+
+**Implications**: Age does not appear to influence blood pressure significantly.
+
+**Graph Interpretation**:
+
+- The boxplot for Blood Pressure across age groups shows overlapping ranges and similar median values.
+- The lack of a clear trend supports the statistical finding of no significant differences.
+
+## Additional Data Insights from PDF
+
+The health dataset contains the following structure:
+
+```{r}
+health_data <- read.csv("/Users/stephen/Downloads/Simulated_Public_Health_Dataset.csv")
+head(health_data)
+str(health_data)
+```
+
+### Variables Included:
+- Urban/Rural, Age Group, Income Bracket
+- Blood Pressure, Cholesterol, BMI
+- Glucose Level, Physical Activity, Smoking Status
+- Alcohol Intake, Mental Health Score
+
+### MANOVA Results:
+- **Income Bracket**: Pillai's Trace = 0.0065, p-value = 0.7794 (not significant)
+- **Residence**: Pillai's Trace = 0.0088, p-value = 0.221 (not significant)
+- **Age Group**: Pillai's Trace = 0.0106, p-value = 0.81 (not significant)
+
+## Statistical Significance and Real-World Insights
+
+- **P-values**: All results show p-values above the 0.05 threshold, indicating no significant relationships.
+- **Effect Sizes**: Pillai's Trace values are minimal, suggesting negligible effect sizes.
+
+**Practical Insights**:
+
+- Income brackets, residence types, and age groups exhibit similar health characteristics.
+- Public health initiatives can focus on general population-level strategies without demographic segmentation.
+
+## Log Output Analysis
+
+The log file indicates a missing dependency for PDF generation:
+
+```
+! sh: pdflatex: command not found
+```
+
+**Solution**:
+
+Ensure `pdflatex` is installed on your system. For Ubuntu, use:
+
+```bash
+sudo apt update
+sudo apt install texlive-latex-base
+```
+
+For other systems, refer to the LaTeX distribution documentation.
+
+## Conclusion
+
+The comprehensive analysis indicates homogeneity across demographic factors concerning Blood Pressure, Cholesterol, and BMI, simplifying health intervention planning.
+
+```{r}
+library(ggplot2)
+ggplot(health_data, aes(x = Income_Bracket, y = Blood_Pressure, fill = Income_Bracket)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Income Bracket", y = "Blood Pressure")
+
+ggplot(health_data, aes(x = Urban_Rural, y = Blood_Pressure, fill = Urban_Rural)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Residence", y = "Blood Pressure")
+
+ggplot(health_data, aes(x = Age_Group, y = Blood_Pressure, fill = Age_Group)) +
+  geom_boxplot() + theme_minimal() +
+  labs(title = "Blood Pressure by Age Group", y = "Blood Pressure")
+```

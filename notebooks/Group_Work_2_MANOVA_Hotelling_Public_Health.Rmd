@@ -1,0 +1,133 @@
+---
+title: "GROUP WORK 2 4030"
+author: "Melanie"
+date: "2025-02-14"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+
+```{r}
+data <- read.csv("/Users/stephen/Downloads/Simulated_Public_Health_Dataset.csv")
+
+# View first few rows of the dataset
+head(data)
+
+# Check data structure
+str(data)
+
+
+
+
+
+
+```
+
+
+#STEP 2 a)Load Required Libraries
+
+```{r}
+
+
+
+# Load libraries
+library(car)
+library(Hotelling)
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+
+class(data)
+
+```
+
+#2b)Data Preparation (Before Any Tests)
+
+This step ensures that only the necessary variables are used in the analysis.
+```{r}
+# Load necessary libraries
+library(tidyverse)
+
+# Select only relevant columns
+income_data <- data %>% 
+  dplyr::select(Income_Bracket, Blood_Pressure, Cholesterol, BMI, Glucose_Level, 
+                Physical_Activity, Alcohol_Intake, Mental_Health_Score)
+
+# Check structure of data
+str(income_data)
+
+# Convert Income_Bracket to a factor
+income_data$Income_Bracket <- as.factor(income_data$Income_Bracket)
+
+# Check levels in Income_Bracket
+levels(income_data$Income_Bracket)
+
+
+
+
+
+
+
+```
+
+
+
+
+#2c)Check Assumptions 
+
+
+Assumption 1: Multivariate Normality
+```{r}
+library(MVN)
+# Test for multivariate normality
+mvn_result <- mvn(data = dplyr::select(income_data, -Income_Bracket), mvnTest = "mardia")
+
+# Print test results
+print(mvn_result$multivariateNormality)
+
+
+
+
+```
+
+#2d)Box’s M test to check for homogeneity of covariance matrices
+
+```{r}
+library(biotools)
+
+# Exclude Income_Bracket column manually without using select()
+box_m_result <- boxM(as.matrix(income_data[, -1]), income_data$Income_Bracket)
+
+print(box_m_result)
+
+
+```
+
+
+#2e)Perform MANOVA
+
+```{r}
+
+# Perform MANOVA
+manova_result <- manova(cbind(Blood_Pressure, Cholesterol, BMI, Glucose_Level, 
+                              Physical_Activity, Alcohol_Intake, Mental_Health_Score) ~ Income_Bracket, 
+                        data = income_data)
+
+# Print summary
+summary(manova_result)
+
+
+
+```
+
+#2e) Multivariate Analysis of Variance (MANOVA)   Since Hotelling’s T² test was not significant, we perform MANOVA  
+
+
+
+
+

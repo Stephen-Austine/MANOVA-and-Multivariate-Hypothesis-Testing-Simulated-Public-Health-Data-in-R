@@ -1,0 +1,119 @@
+---
+title: "MANOVA Analysis"
+author: "Stephen"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Load Packages
+```{r}
+library(tidyverse)
+library(car)
+library(MASS)
+library(ggpubr)
+library(mvnormtest)
+library(biotools)
+#library(summarytools)
+```
+
+## Load Data
+```{r}
+# Load Data
+df <- read.csv("/Users/stephen/Downloads/MANOVA Example copy.csv", skip=1) # Skip first row
+colnames(df) <- c("SoilType", "Yield", "Water", "Herbicide")  # Rename columns
+df <- df[-1, ]  # Remove old column names row
+
+# Convert dependent variables to numeric
+df$Yield <- as.numeric(as.character(df$Yield))
+df$Water <- as.numeric(as.character(df$Water))
+df$Herbicide <- as.numeric(as.character(df$Herbicide))
+
+# Check structure after conversion
+str(df)
+view(df)
+
+```
+## Assumption Checks
+### 1. Normality Test (Shapiro-Wilk)
+```{r}
+shapiro.test(df$Yield)
+shapiro.test(df$Water)
+shapiro.test(df$Herbicide)
+
+```
+
+### 2. Homogeneity of Covariance (Box’s M Test)
+```{r}
+dependent_vars <- df[, c("Yield", "Water", "Herbicide")]
+box_m_test <- boxM(dependent_vars, grouping=df$SoilType)
+print(box_m_test)
+```
+
+### 3. Multicollinearity Check (Correlation Matrix & VIF)
+```{r}
+# Ensure dependent variables are correctly selected
+dependent_vars <- df[, c("Yield", "Water", "Herbicide")]
+
+# Compute Correlation Matrix
+cor_matrix <- cor(dependent_vars, use="complete.obs")
+cor_matrix
+
+vif_values <- vif(lm(Yield ~ Water + Herbicide, data=df))
+vif_values
+```
+
+## Running MANOVA
+```{r}
+
+manova_model <- manova(cbind(Yield, Water, Herbicide) ~ SoilType, data=df)
+summary(manova_model, test="Wilks")
+
+```
+
+## Post-hoc Analysis
+### 1. ANOVA for Each Dependent Variable
+```{r}
+
+anova_yield <- aov(Yield ~ SoilType, data=df)
+anova_water <- aov(Water ~ SoilType, data=df)
+anova_herbicide <- aov(Herbicide ~ SoilType, data=df)
+
+summary(anova_yield)
+summary(anova_water)
+summary(anova_herbicide)
+
+```
+
+### 2. Multiple Comparisons (Tukey's HSD if Significant)
+```{r}
+
+if (summary(anova_yield)[[1]][["Pr(>F)"]][1] < 0.05) {
+  tukey_yield <- TukeyHSD(anova_yield)
+  print(tukey_yield)
+}
+
+if (summary(anova_water)[[1]][["Pr(>F)"]][1] < 0.05) {
+  tukey_water <- TukeyHSD(anova_water)
+  print(tukey_water)
+}
+
+if (summary(anova_herbicide)[[1]][["Pr(>F)"]][1] < 0.05) {
+  tukey_herbicide <- TukeyHSD(anova_herbicide)
+  print(tukey_herbicide)
+}
+
+print(manova_model)
+
+```
+
+## Summary & Interpretation
+```{r}
+summary(manova_model, test = "Wilks")   # Wilks' Lambda test
+summary(manova_model, test = "Pillai")  # Pillai's Trace test
+summary(manova_model, test = "Hotelling-Lawley")  # Hotelling's trace test
+summary(manova_model, test = "Roy")  # Roy's greatest root test
+```

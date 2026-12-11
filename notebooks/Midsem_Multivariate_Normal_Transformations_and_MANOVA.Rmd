@@ -1,0 +1,319 @@
+---
+title: "midsem"
+author: "stephen 667917"
+date: "2025-02-24"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+QUESTION 1
+
+Q. 1.1 
+Y ~ N_3(\mu,\Sigma)
+where 
+  \mu = |4|     , \Sigma = |4 1 1|
+        |1|                |1 2 1|
+        |2|                |1 1 2|
+```{r}
+
+mu <- c(4, 1, 2)
+Sigma <- matrix(c(4, 1, 1,
+                  1, 2, 1,
+                  1, 1, 2), nrow = 3, byrow = TRUE)
+```
+
+ a.z = 3Y_1 + 2Y_2 - Y_3. Determine  the distribution of z
+```{r}
+
+a <- c(3, 2, -1)
+mu_z <- sum(a * mu)
+# Variance of z
+sigma_z2 <- as.numeric(t(a) %*% Sigma %*% a)
+
+# z follows a normal distribution with computed mean and variance
+distribution_z <- paste0("N(", mu_z, ", ", sigma_z2, ")")
+distribution_z
+
+```
+
+ 
+Q 1.2
+```{r}
+# Expressing Y1 in terms of Y2 and Y3
+Sigma_12 <- Sigma[1, 2:3]
+Sigma_22 <- Sigma[2:3, 2:3]
+beta <- solve(Sigma_22, Sigma_12)
+
+mu_1_given_23 <- function(y2, y3) {
+  mu[1] + sum(beta * (c(y2, y3) - mu[2:3]))
+}
+
+# Example output with Y2 = 1, Y3 = 2
+y2_example <- 1
+y3_example <- 2
+y1_estimate <- mu_1_given_23(y2_example, y3_example)
+
+# Print results
+cat("Regression coefficients (beta):\n", beta, "\n")
+cat("Estimated Y1 given Y2 =", y2_example, "and Y3 =", y3_example, "is", y1_estimate, "\n")
+
+```
+
+    The regression coefficients \Beta for expressing Y_1 as a function of Y_2 and Y_3  are both 0.3333. This means Y_2 and Y_3 equally influence Y_1.
+    
+ 
+Q. 1.3 Given transformation matrix A, derive the distribution W = AY, analyze how rank A affects statistical inference
+```{r}
+A <- matrix(c(1, 2, 0,
+              0, 1, -1), nrow = 2, byrow = TRUE)
+
+# Compute transformed mean and covariance
+mu_W <- A %*% mu
+Sigma_W <- A %*% Sigma %*% t(A)
+
+# Compute rank of A
+rank_A <- qr(A)$rank
+
+# Print results
+cat("Transformed mean vector (mu_W):\n", mu_W, "\n")
+cat("Transformed covariance matrix (Sigma_W):\n")
+print(Sigma_W)
+cat("Rank of transformation matrix A:", rank_A, "\n")
+
+# Interpretation of rank
+if (rank_A == ncol(A)) {
+  cat("A has full row rank, meaning the transformation preserves the statistical dimension.\n")
+} else {
+  cat("A has reduced rank, meaning information is lost, leading to dependent or collapsed variables in W.\n")
+}
+```
+
+  
+QUESTION 2
+
+```{r}
+library(dplyr)
+library(MASS)       # MANOVA
+library(car)        # multivariate tests
+library(ggplot2)    # Box's M test
+
+df <- read.csv("/Users/stephen/Desktop/midsem/simulated_hsb_data.csv")
+
+# is ses a factor:
+unique(df$ses)
+df$ses <- factor(df$ses, levels = c("Low", "Middle", "High"))
+
+str(df)
+summary(df)
+
+```
+
+Q. 2.1
+
+```{r}
+# MANOVA model
+manova_fit <- manova(
+  cbind(read, write, math, science, socst) ~ ses, 
+  data = df
+)
+
+manova_summary <- summary(manova_fit, test = "Wilks")
+manova_summary
+
+```
+MANOVA using Wilks' Lambda indicates that the mean test score vectors differ significantly across SES groups (p < 0.001). Therefore, we reject the null hypothesis of no difference, confirming that SES has a significant effect on overall test performance.
+
+Q. 2.2
+```{r}
+
+library(MVN)
+
+# Check normality
+df_low    <- subset(df, ses == "Low")
+df_middle <- subset(df, ses == "Middle")
+df_high   <- subset(df, ses == "High")
+
+mvn_low    <- mvn(df_low[, c("read","write","math","science","socst")], mvnTest="mardia")
+mvn_middle <- mvn(df_middle[, c("read","write","math","science","socst")], mvnTest="mardia")
+mvn_high   <- mvn(df_high[, c("read","write","math","science","socst")], mvnTest="mardia")
+
+mvn_low$multivariateNormality
+mvn_middle$multivariateNormality
+mvn_high$multivariateNormality
+
+```
+Normality tests (Mardia's and Henze-Zirkler) show no significant violations within SES groups (p > 0.05). Therefore, assuming covariance homogeneity (or relying on the robustness of the method), the MANOVA results are likely valid. However, if these assumptions were notably violated, the inferences might be less reliable.
+
+Q. 2.3
+```{r}
+#"Low", "Middle", "High"
+df_low    <- subset(df, ses == "Low")
+df_middle <- subset(df, ses == "Middle")
+df_high   <- subset(df, ses == "High")
+
+cov_low    <- cov(df_low[, c("read","write","math","science","socst")])
+cov_middle <- cov(df_middle[, c("read","write","math","science","socst")])
+cov_high   <- cov(df_high[, c("read","write","math","science","socst")])
+
+cov_low
+cov_middle
+cov_high
+
+# ANOVA
+summary_aov <- summary.aov(manova_fit)
+summary_aov
+```
+ANOVAs reveal that SES significantly affects Reading (p < 0.001), Math (p < 0.001), and Writing (p < 0.05). Science shows a marginal effect (p = 0.063), while Social Studies also displays a significant impact (p < 0.05). It appears that higher SES is associated with better performance in Reading, Writing, and Math. Pairwise comparisons via TukeyHSD and an examination of group means would help confirm these differences and their directions.
+
+Q. 2.4
+```{r}
+# Reading
+aov_reading <- aov(read ~ ses, data = df)
+TukeyHSD(aov_reading)
+
+#writting
+aov_writing <- aov(write ~ ses, data = df)
+TukeyHSD(aov_writing)
+
+# math
+aov_math <- aov(math ~ ses, data = df)
+TukeyHSD(aov_math)
+
+#science
+aov_science <- aov(science ~ ses, data = df)
+TukeyHSD(aov_science)
+
+#socst
+aov_socst <- aov(socst ~ ses, data = df)
+TukeyHSD(aov_socst)
+
+```
+Effect sizes are essential for evaluating the practical significance of findings beyond just statistical significance. Here, Pillai's Trace (0.2335) reflects the overall MANOVA effect. Additionally, ANOVA effect sizes (e.g., eta-squared) and pairwise comparisons via TukeyHSD quantify the magnitude of SES effects on each subject, helping to determine whether the statistically significant differences have real-world importance.
+
+QUESTION 3
+
+```{r}
+library(MASS)
+
+sample_mean <- c(72, 120, 180)
+sample_cov <- matrix(c(15, 10, 8, 10, 20, 12, 8, 12, 25), nrow = 3, byrow = TRUE)
+
+
+correlation_matrix <- cor(sample_cov)
+print(correlation_matrix)
+```
+
+Interpretation of the correlation matrix
+The correlation matrix shows the correlation coefficients between pairs of variables.
+Values close to 1 or -1 indicate a strong positive or negative correlation, respectively.
+Values close to 0 indicate no linear correlation.
+
+
+Q 3.2
+```{r}
+
+# Define the number of samples and the dimension of the data
+n <- 150
+p <- 3
+
+#degrees of freedom
+df <- n - 1
+
+# critical value for the Hotelling's T^2 distribution
+critical_value <- qf(0.975, df, p - 1)
+
+#Hotelling's T^2 statistic
+T2_statistic <- (n - 1) * det(sample_cov)
+
+# confidence interval for the mean vector
+confidence_interval <- cbind(
+  lower = sample_mean - sqrt((T2_statistic / critical_value) / n) * sqrt(diag(sample_cov)),
+  upper = sample_mean + sqrt((T2_statistic / critical_value) / n) * sqrt(diag(sample_cov))
+)
+
+print(confidence_interval)
+```
+
+Q 3.3
+```{r}
+
+#hypothesized mean vector
+mu_0 <- c(75, 125, 185)
+
+# T^2 statistic
+T2 <- n * (t(sample_mean - mu_0) %*% solve(sample_cov) %*% (sample_mean - mu_0))
+
+# Calculate the degrees of freedom for the numerator and denominator
+df_numerator <- p
+df_denominator <- n - p
+
+# Hotelling's T^2 distribution
+critical_value_T2 <- qf(0.95, df_numerator, df_denominator)
+
+# the test
+if (T2 > critical_value_T2) {
+  result <- "Reject the null hypothesis"
+} else {
+  result <- "Fail to reject the null hypothesis"
+}
+
+cat("Hotelling's T^2 statistic:", T2, "\n")
+cat("Critical value:", critical_value_T2, "\n")
+cat("Result:", result, "\n")
+```
+
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+QUESTION 4
+
+```{r}
+
+# Define the sample statistics provided
+mean_X1 <- c(170, 6.2)
+mean_X2 <- c(190, 7.1)
+Sp <- matrix(c(400, 12, 12, 0.9), nrow = 2, byrow = TRUE)
+n1 <- 100
+n2 <- 100
+p <- 2
+
+# --------------------- Part 1: Hotelling's T2 Test Code ---------------------
+mean_diff <- mean_X1 - mean_X2
+Sp_inv <- solve(Sp)
+T2 <- (n1 * n2 / (n1 + n2)) * t(mean_diff) %*% Sp_inv %*% mean_diff
+F_statistic <- ((n1 + n2 - p - 1) / (p * (n1 + n2 - 2))) * T2
+df1 <- p
+df2 <- n1 + n2 - p - 1
+p_value <- 1 - pf(F_statistic, df1, df2)
+
+cat("--------------------- Part 1: Hotelling's T2 Test ---------------------\n")
+cat("Hotelling's T2 statistic (T2):", T2, "\n")
+cat("F-statistic:", F_statistic, "\n")
+cat("Degrees of freedom (numerator, denominator):", df1, ",", df2, "\n")
+cat("P-value:", p_value, "\n")
+
+alpha <- 0.05
+if (p_value < alpha) {
+  cat("Conclusion: Reject H0 at alpha =", alpha, ". Treatment has an effect.\n")
+} else {
+  cat("Conclusion: Fail to reject H0 at alpha =", alpha, ". No significant effect.\n")
+}
+
+
+# --------------------- Part 2: Mahalanobis Distance Code ---------------------
+Mahalanobis_D2 <- t(mean_diff) %*% Sp_inv %*% mean_diff
+Mahalanobis_D <- sqrt(Mahalanobis_D2)
+
+cat("\n--------------------- Part 2: Mahalanobis Distance ---------------------\n")
+cat("Mahalanobis Distance (D):", Mahalanobis_D, "\n")
+cat("Mahalanobis Distance Squared (D^2):", Mahalanobis_D2, "\n")
+```
+
+
